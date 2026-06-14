@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Property Inspections</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1e3a5f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Inspections">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; background:#f0f4f8; font-size:14px; color:#1e293b; }
+  .header { background:linear-gradient(135deg,#1e3a5f,#1e4d8c); color:white; padding:16px 18px 14px; }
+  .title { font-weight:800; font-size:17px; letter-spacing:-0.3px; }
+  .sub { font-size:11px; opacity:.6; margin-top:2px; }
+  .chips { display:flex; gap:6px; margin-top:12px; flex-wrap:wrap; }
+  .chip { border-radius:20px; padding:4px 11px; font-size:11px; font-weight:700; }
+  .tabs { background:white; padding:10px 16px; display:flex; gap:6px; overflow-x:auto; border-bottom:1px solid #e2e8f0; }
+  .tab, .pill { padding:6px 14px; border-radius:20px; border:1.5px solid #e2e8f0; background:transparent; color:#64748b; font-size:12px; font-weight:700; cursor:pointer; white-space:nowrap; }
+  .tab.active, .pill.active { border-color:#1e3a5f; background:#1e3a5f; color:white; }
+  .pills { padding:8px 16px; display:flex; gap:6px; background:#f8fafc; border-bottom:1px solid #e2e8f0; flex-wrap:wrap; }
+  .cards { padding:10px 14px 90px; }
+  .daylabel { display:flex; align-items:center; gap:8px; padding:12px 0 6px; }
+  .daylabel b { font-weight:800; font-size:14px; color:#1e3a5f; }
+  .daycount { background:#e2e8f0; color:#64748b; border-radius:8px; padding:2px 8px; font-size:11px; font-weight:700; }
+  .card { border-radius:14px; padding:14px; margin-bottom:10px; cursor:pointer; box-shadow:0 1px 6px rgba(0,0,0,.06); border:1.5px solid; border-left-width:4px; }
+  .card .top { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+  .addr { font-weight:800; font-size:14px; color:#1e3a5f; }
+  .suburb { font-size:11px; color:#64748b; margin-top:2px; }
+  .timechip { background:#1e3a5f; color:white; border-radius:8px; padding:5px 10px; font-size:11px; font-weight:700; white-space:nowrap; }
+  .tags { display:flex; gap:6px; margin-top:9px; flex-wrap:wrap; }
+  .tag { border-radius:6px; padding:3px 8px; font-size:11px; font-weight:700; }
+  .stars { display:flex; align-items:center; gap:2px; margin-top:7px; }
+  .star { font-size:13px; color:#e2e8f0; }
+  .star.on { color:#f59e0b; }
+  .qbtns { display:flex; gap:6px; margin-top:11px; }
+  .qbtn { flex:1; padding:6px 4px; border-radius:8px; border:1.5px solid; background:transparent; font-size:11px; font-weight:700; cursor:pointer; text-align:center; }
+  .qbtn.flexnone { flex:none; padding:6px 12px; }
+  .empty { text-align:center; padding:48px 20px; color:#94a3b8; }
+  .modal-bg { position:fixed; inset:0; background:rgba(15,23,42,.6); z-index:200; display:flex; align-items:center; justify-content:center; padding:16px; backdrop-filter:blur(4px); }
+  .modal { background:white; border-radius:20px; width:100%; max-width:500px; max-height:92vh; overflow-y:auto; box-shadow:0 24px 80px rgba(0,0,0,.3); }
+  .modal-head { background:linear-gradient(135deg,#1e3a5f,#1e4d8c); color:white; padding:18px 20px; border-radius:20px 20px 0 0; position:sticky; top:0; }
+  .modal-body { padding:18px; }
+  .sec { margin-bottom:18px; }
+  .sec-title { font-size:10px; font-weight:800; color:#94a3b8; text-transform:uppercase; letter-spacing:.6px; margin-bottom:8px; }
+  .row { display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid #f1f5f9; font-size:13px; gap:12px; }
+  .row span:first-child { color:#64748b; white-space:nowrap; }
+  .row span:last-child { font-weight:700; text-align:right; flex:1; }
+  textarea { width:100%; padding:10px 12px; border-radius:10px; border:1.5px solid #e2e8f0; font-size:13px; font-family:inherit; resize:vertical; min-height:70px; outline:none; }
+  .bigbtn { width:100%; padding:12px; background:#1e3a5f; color:white; border:none; border-radius:10px; font-weight:800; cursor:pointer; font-size:14px; margin-bottom:8px; }
+  .toast { position:fixed; bottom:22px; left:50%; transform:translateX(-50%); background:#1e3a5f; color:white; padding:10px 20px; border-radius:20px; font-weight:700; font-size:13px; z-index:999; box-shadow:0 4px 20px rgba(0,0,0,.25); white-space:nowrap; }
+  .closebtn { background:rgba(255,255,255,.2); border:none; color:white; width:28px; height:28px; border-radius:50%; cursor:pointer; font-size:14px; flex-shrink:0; }
+  .setup { padding:20px; max-width:420px; margin:40px auto; background:white; border-radius:16px; box-shadow:0 4px 20px rgba(0,0,0,.08); }
+  .setup input { width:100%; padding:10px; border:1.5px solid #e2e8f0; border-radius:8px; font-size:13px; box-sizing:border-box; margin-top:6px; }
+  .share-bar { padding:8px 16px; background:#fff; border-bottom:1px solid #e2e8f0; font-size:11px; color:#64748b; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .share-bar button { border:1.5px solid #1e3a5f; color:#1e3a5f; background:transparent; border-radius:8px; padding:4px 10px; font-size:11px; font-weight:700; cursor:pointer; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+const RDESCS = ["","Terrible","Poor","Below avg","Average","Average","Good","Good","Very good","Excellent","Outstanding"];
+const COLORS = {
+  Upcoming:    { border:"#3b82f6", bg:"#fff",    chipBg:"#fef3c7", chipColor:"#92400e", label:"⏳ Upcoming" },
+  Attended:    { border:"#10b981", bg:"#f0fdf4", chipBg:"#dcfce7", chipColor:"#065f46", label:"✅ Attended" },
+  "Not Attended": { border:"#ef4444", bg:"#fff1f2", chipBg:"#fee2e2", chipColor:"#9f1239", label:"❌ Not Attended" },
+  Cancelled:   { border:"#94a3b8", bg:"#f8fafc", chipBg:"#f1f5f9", chipColor:"#64748b", label:"🚫 Cancelled" },
+};
+const POLL_MS = 30000; // live refresh interval
+
+let API_URL = localStorage.getItem("insp_api_url") || "";
+let data = []; // raw inspection rows from sheet
+let activeDay = "all";
+let filterMode = "all";
+let selId = null;
+let toastMsg = null;
+let pollTimer = null;
+
+const app = document.getElementById("app");
+
+function esc(s){ return (s===undefined||s===null) ? "" : String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+async function apiGet(){
+  const res = await fetch(API_URL + (API_URL.includes("?") ? "&" : "?") + "cb=" + Date.now());
+  const json = await res.json();
+  if (json.error) throw new Error(json.error);
+  return json;
+}
+async function apiPost(id, field, value){
+  await fetch(API_URL, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" }, // avoids CORS preflight on Apps Script
+    body: JSON.stringify({ id, field, value })
+  });
+}
+
+function showToast(msg){
+  toastMsg = msg;
+  render();
+  setTimeout(() => { toastMsg = null; render(); }, 2200);
+}
+
+async function refresh(silent){
+  if (!API_URL) return;
+  try {
+    const json = await apiGet();
+    data = json.inspections || [];
+    render();
+  } catch(e){
+    if (!silent) showToast("⚠️ Couldn't reach sheet — " + e.message);
+  }
+}
+
+function startPolling(){
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(() => refresh(true), POLL_MS);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(true); });
+}
+
+function setApiUrl(url, token){
+  let u = url.trim();
+  if (token && !u.includes("token=")) u += (u.includes("?") ? "&" : "?") + "token=" + encodeURIComponent(token.trim());
+  API_URL = u;
+  localStorage.setItem("insp_api_url", API_URL);
+  refresh(false);
+  startPolling();
+}
+
+// ── RENDER ──────────────────────────────────────────────────
+function render(){
+  if (!API_URL){
+    app.innerHTML = `
+      <div class="setup">
+        <h2 style="margin-top:0;color:#1e3a5f;">🏠 Connect your Inspection Sheet</h2>
+        <p style="font-size:13px;color:#64748b;">Paste the Apps Script Web App URL (from <b>Deploy → New deployment → Web app</b>) and the access token you set as <code>ACCESS_TOKEN</code> in the script.</p>
+        <label style="font-size:12px;font-weight:700;">Web App URL
+          <input id="setup-url" placeholder="https://script.google.com/macros/s/AKfycb.../exec">
+        </label>
+        <label style="font-size:12px;font-weight:700;display:block;margin-top:10px;">Access Token
+          <input id="setup-token" placeholder="geelong2026">
+        </label>
+        <button class="bigbtn" style="margin-top:14px;" onclick="connectSetup()">Connect</button>
+      </div>`;
+    return;
+  }
+
+  const props = data.map(d => ({...d, Rating: Number(d.Rating)||0}));
+  const days = [...new Set(props.map(p=>p.Date))].filter(Boolean).sort();
+
+  const visible = props
+    .filter(p => activeDay==="all" || p.Date===activeDay)
+    .filter(p => {
+      if (filterMode==="upcoming") return p.Status==="Upcoming";
+      if (filterMode==="attended") return p.Status==="Attended";
+      if (filterMode==="cancelled") return p.Status==="Cancelled";
+      return true;
+    });
+
+  const grouped = [...new Set(visible.map(p=>p.Date))].filter(Boolean).sort().map(date => ({
+    date, day: props.find(p=>p.Date===date)?.Day, items: visible.filter(p=>p.Date===date)
+  }));
+
+  const stats = {
+    total: props.length,
+    upcoming: props.filter(p=>p.Status==="Upcoming").length,
+    attended: props.filter(p=>p.Status==="Attended").length,
+    missed: props.filter(p=>p.Status==="Not Attended").length,
+    cancelled: props.filter(p=>p.Status==="Cancelled").length,
+    avg: (() => { const r = props.filter(p=>p.Rating>0); return r.length ? (r.reduce((s,p)=>s+p.Rating,0)/r.length).toFixed(1) : null; })()
+  };
+
+  const chips = [
+    {l:`📋 ${stats.total} Total`, bg:"rgba(255,255,255,.13)"},
+    {l:`⏳ ${stats.upcoming} Upcoming`, bg:"rgba(245,158,11,.3)"},
+    {l:`✅ ${stats.attended} Attended`, bg:"rgba(16,185,129,.3)"},
+    stats.missed ? {l:`❌ ${stats.missed} Missed`, bg:"rgba(239,68,68,.3)"} : null,
+    stats.cancelled ? {l:`🚫 ${stats.cancelled} Cancelled`, bg:"rgba(148,163,184,.3)"} : null,
+    stats.avg ? {l:`⭐ ${stats.avg}/10`, bg:"rgba(255,255,255,.13)"} : null,
+  ].filter(Boolean);
+
+  let html = `
+    <div class="header">
+      <div class="title">🏠 Property Inspections</div>
+      <div class="sub">Live · auto-refreshes every 30s</div>
+      <div class="chips">${chips.map(c=>`<div class="chip" style="background:${c.bg}">${c.l}</div>`).join("")}</div>
+    </div>
+    <div class="share-bar">
+      <span>🔗 Share this URL+token with others for a live read/write view</span>
+      <button onclick="shareLink()">Share</button>
+    </div>
+    <div class="tabs">
+      <button class="tab ${activeDay==='all'?'active':''}" onclick="setDay('all')">All (${props.length})</button>
+      ${days.map(d=>`<button class="tab ${activeDay===d?'active':''}" onclick="setDay('${esc(d)}')">${esc(props.find(p=>p.Date===d)?.Day?.split(' ').slice(0,2).join(' ')||d)} (${props.filter(p=>p.Date===d).length})</button>`).join("")}
+    </div>
+    <div class="pills">
+      ${[["all","All"],["upcoming","⏳ Upcoming"],["attended","✅ Attended"],["cancelled","🚫 Cancelled"]].map(([v,l])=>`<button class="pill ${filterMode===v?'active':''}" onclick="setFilter('${v}')">${l}</button>`).join("")}
+    </div>
+    <div class="cards">`;
+
+  if (grouped.length===0){
+    html += `<div class="empty"><div style="font-size:32px;margin-bottom:10px;">🔍</div><div style="font-weight:700;color:#64748b;">No inspections match this filter</div></div>`;
+  }
+
+  grouped.forEach(({date,day,items}) => {
+    html += `<div class="daylabel"><b>📅 ${esc(day||date)}</b><span class="daycount">${items.length} inspection${items.length!==1?'s':''}</span></div>`;
+    items.sort((a,b)=>(a.Time||"").localeCompare(b.Time||""));
+    items.forEach(p => {
+      const c = COLORS[p.Status] || COLORS.Upcoming;
+      html += `
+        <div class="card" style="background:${c.bg};border-color:${c.border};opacity:${p.Status==='Cancelled'?0.72:1}" onclick="openModal(${p.ID})">
+          <div class="top">
+            <div>
+              <div class="addr" style="${p.Status==='Cancelled'?'text-decoration:line-through;color:#94a3b8;':''}">${esc(p.Address)}</div>
+              <div class="suburb">${esc(p.Suburb)}</div>
+            </div>
+            <div class="timechip" style="background:${p.Status==='Cancelled'?'#94a3b8':'#1e3a5f'}">⏰ ${esc((p.Time||"").split("–")[0].trim())}</div>
+          </div>
+          <div class="tags">
+            <span class="tag" style="background:#eff6ff;color:#2563eb;">🏢 ${esc(p.Agency)}</span>
+            <span class="tag" style="background:${c.chipBg};color:${c.chipColor};">${c.label}</span>
+          </div>
+          ${p.Rating>0 ? `<div class="stars">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<span class="star ${n<=p.Rating?'on':''}">★</span>`).join("")}<span style="font-size:11px;color:#64748b;font-weight:700;margin-left:4px;">${p.Rating}/10</span></div>` : ""}
+          ${p.Comment ? `<div style="font-size:11px;color:#64748b;font-style:italic;margin-top:4px;">💬 ${esc(p.Comment)}</div>` : ""}
+          <div class="qbtns" onclick="event.stopPropagation()">
+            ${p.Status!=='Cancelled' ? `
+              <button class="qbtn" style="border-color:#10b981;${p.Status==='Attended'?'background:#10b981;color:white;':'color:#10b981;'}" onclick="setStatus(${p.ID},'${p.Status==='Attended'?'Upcoming':'Attended'}')">✅ Attended</button>
+              <button class="qbtn" style="border-color:#ef4444;${p.Status==='Not Attended'?'background:#ef4444;color:white;':'color:#ef4444;'}" onclick="setStatus(${p.ID},'${p.Status==='Not Attended'?'Upcoming':'Not Attended'}')">❌ Missed</button>
+            ` : ""}
+            <button class="qbtn flexnone" style="border-color:#1e3a5f;color:#1e3a5f;" onclick="openModal(${p.ID})">Details →</button>
+          </div>
+        </div>`;
+    });
+  });
+
+  html += `</div>`;
+
+  if (toastMsg) html += `<div class="toast">${esc(toastMsg)}</div>`;
+
+  const sel = selId!==null ? props.find(p=>p.ID===selId) : null;
+  if (sel) html += renderModal(sel);
+
+  app.innerHTML = html;
+}
+
+function renderModal(p){
+  const c = COLORS[p.Status] || COLORS.Upcoming;
+  const mapsUrl = `https://maps.google.com/?q=${encodeURIComponent(p.Address+", "+p.Suburb+", Victoria")}`;
+  const rows = [
+    ["📅 Date", esc(p.Day)],
+    ["⏰ Time", esc(p.Time)],
+    ["🏢 Agency", esc(p.Agency)],
+    p.Agent ? ["👤 Agent", esc(p.Agent)] : null,
+    ["📍 Maps", `<a href="${mapsUrl}" target="_blank" style="color:#2563eb;">Open in Maps ↗</a>`],
+    p.CancelReason ? ["🚫 Reason", `<span style="color:#ef4444;">${esc(p.CancelReason)}</span>`] : null,
+  ].filter(Boolean);
+
+  return `
+    <div class="modal-bg" onclick="closeModal()">
+      <div class="modal" onclick="event.stopPropagation()">
+        <div class="modal-head">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+            <div>
+              <div style="font-weight:800;font-size:15px;line-height:1.3;">${esc(p.Address)}, ${esc(p.Suburb)}</div>
+              <div style="font-size:12px;opacity:.75;margin-top:3px;">${esc(p.Day)} · ${esc(p.Time)}</div>
+            </div>
+            <button class="closebtn" onclick="closeModal()">✕</button>
+          </div>
+          <div style="margin-top:8px;"><span style="background:${c.chipBg};color:${c.chipColor};border-radius:8px;padding:3px 10px;font-size:11px;font-weight:700;">${c.label}</span></div>
+        </div>
+        <div class="modal-body">
+          <div class="sec"><div class="sec-title">Inspection Details</div>
+            ${rows.map(([k,v])=>`<div class="row"><span>${k}</span><span>${v}</span></div>`).join("")}
+          </div>
+          ${p.Status!=='Cancelled' ? `
+          <div class="sec"><div class="sec-title">Attendance</div>
+            <div style="display:flex;gap:10px;">
+              <button onclick="setStatus(${p.ID},'${p.Status==='Attended'?'Upcoming':'Attended'}')" style="flex:1;padding:10px;border-radius:10px;border:2px solid #10b981;${p.Status==='Attended'?'background:#10b981;color:white;':'background:transparent;color:#10b981;'}font-weight:700;font-size:13px;cursor:pointer;">✅ Attended</button>
+              <button onclick="setStatus(${p.ID},'${p.Status==='Not Attended'?'Upcoming':'Not Attended'}')" style="flex:1;padding:10px;border-radius:10px;border:2px solid #ef4444;${p.Status==='Not Attended'?'background:#ef4444;color:white;':'background:transparent;color:#ef4444;'}font-weight:700;font-size:13px;cursor:pointer;">❌ Not Attended</button>
+            </div>
+          </div>
+          <div class="sec"><div class="sec-title">Rating (out of 10)</div>
+            <div style="display:flex;gap:3px;flex-wrap:wrap;">
+              ${[1,2,3,4,5,6,7,8,9,10].map(n=>`<span style="font-size:22px;cursor:pointer;color:${n<=p.Rating?'#f59e0b':'#e2e8f0'};" onclick="setRating(${p.ID},${p.Rating===n?0:n})">★</span>`).join("")}
+            </div>
+            ${p.Rating>0 ? `<div style="font-size:12px;color:#64748b;margin-top:5px;">${p.Rating}/10 — ${RDESCS[p.Rating]}</div>` : ""}
+          </div>` : ""}
+          <div class="sec"><div class="sec-title">Notes</div>
+            <textarea id="comment-${p.ID}" placeholder="Your notes about this property…">${esc(p.Comment)}</textarea>
+          </div>
+          <button class="bigbtn" onclick="saveComment(${p.ID})">💾 Save Notes</button>
+          ${p.Status==='Cancelled' ? `
+            <button style="width:100%;padding:10px;border:1.5px solid #10b981;background:transparent;color:#10b981;border-radius:10px;font-weight:700;font-size:13px;cursor:pointer;" onclick="setStatus(${p.ID},'Upcoming')">🔄 Restore This Inspection</button>
+          ` : `
+            <button style="width:100%;padding:10px;border:1.5px solid #fca5a5;background:transparent;color:#ef4444;border-radius:10px;font-weight:700;font-size:13px;cursor:pointer;" onclick="cancelInspection(${p.ID})">🚫 Cancel This Inspection</button>
+          `}
+        </div>
+      </div>
+    </div>`;
+}
+
+// ── ACTIONS ─────────────────────────────────────────────────
+function connectSetup(){
+  const url = document.getElementById("setup-url").value;
+  const token = document.getElementById("setup-token").value;
+  if (!url) return;
+  setApiUrl(url, token);
+}
+function setDay(d){ activeDay=d; render(); }
+function setFilter(f){ filterMode=f; render(); }
+function openModal(id){ selId=id; render(); }
+function closeModal(){ selId=null; render(); }
+
+async function setStatus(id, status){
+  const p = data.find(x=>x.ID===id); if(p) p.Status = status;
+  render();
+  await apiPost(id, "Status", status);
+  showToast(status==="Attended"?"✅ Marked attended":status==="Not Attended"?"❌ Marked not attended":status==="Cancelled"?"🚫 Cancelled":"🔄 Updated");
+  refresh(true);
+}
+async function cancelInspection(id){
+  await setStatus(id, "Cancelled");
+  closeModal();
+}
+async function setRating(id, rating){
+  const p = data.find(x=>x.ID===id); if(p) p.Rating = rating;
+  render();
+  await apiPost(id, "Rating", rating);
+}
+async function saveComment(id){
+  const val = document.getElementById("comment-"+id).value;
+  const p = data.find(x=>x.ID===id); if(p) p.Comment = val;
+  await apiPost(id, "Comment", val);
+  closeModal();
+  showToast("💾 Saved!");
+  refresh(true);
+}
+function shareLink(){
+  const url = location.origin + location.pathname;
+  if (navigator.share) navigator.share({ title:"Property Inspections", url });
+  else { navigator.clipboard?.writeText(url); showToast("🔗 Link copied — recipient enters the same API URL+token"); }
+}
+
+// ── INIT ────────────────────────────────────────────────────
+render();
+if (API_URL) { refresh(false); startPolling(); }
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
